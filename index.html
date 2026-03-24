@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>응급실 사전 문진표</title>
+  <style>
+    :root {
+      --primary: #d32f2f;
+      --primary-light: #ffebee;
+      --primary-dark: #b71c1c;
+      --accent: #1565c0;
+      --text: #212121;
+      --text-secondary: #616161;
+      --border: #e0e0e0;
+      --bg: #fafafa;
+      --white: #ffffff;
+      --success: #2e7d32;
+      --success-light: #e8f5e9;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    .header {
+      background: var(--primary);
+      color: white;
+      padding: 20px 20px 24px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .header .cross {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      font-size: 13px;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      background: rgba(255,255,255,0.2);
+      height: 4px;
+      margin-top: 14px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      background: white;
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+    .step-label {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 6px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    /* Step sections */
+    .step {
+      display: none;
+    }
+    .step.active {
+      display: block;
+    }
+
+    /* Section cards */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+    .section-title .icon {
+      font-size: 22px;
+    }
+
+    /* Form fields */
+    .field {
+      margin-bottom: 18px;
+    }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 7px;
+    }
+    label .required {
+      color: var(--primary);
+      margin-left: 2px;
+    }
+    label .optional {
+      color: var(--text-secondary);
+      font-weight: 400;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23616161' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 110px;
+      line-height: 1.6;
+    }
+
+    /* Hint text */
+    .hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    /* Radio/Checkbox group */
+    .radio-group, .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .radio-group label, .check-group label {
+      margin: 0;
+      font-weight: 500;
+    }
+    .choice-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--white);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .choice-btn input { display: none; }
+    .choice-btn:has(input:checked),
+    .choice-btn.selected {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    /* Pain scale */
+    .pain-scale {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .pain-btn {
+      flex: 1;
+      min-width: 36px;
+      height: 44px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--white);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .pain-btn:hover { border-color: var(--primary); }
+    .pain-btn.selected {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .pain-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Add item list */
+    .add-list {
+      list-style: none;
+      margin-bottom: 10px;
+    }
+    .add-list li {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--primary-light);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+      gap: 8px;
+    }
+    .add-list li span { flex: 1; }
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      line-height: 1;
+    }
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+    .add-row input { flex: 1; }
+    .add-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0 18px;
+      font-size: 22px;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Navigation buttons */
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .btn-prev {
+      flex: 1;
+      padding: 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: white;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .btn-next {
+      flex: 2;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(211,47,47,0.35);
+      transition: background 0.2s;
+    }
+    .btn-next:active { background: var(--primary-dark); }
+
+    /* Result page */
+    .result-header {
+      text-align: center;
+      padding: 28px 20px;
+    }
+    .result-check {
+      font-size: 56px;
+      margin-bottom: 10px;
+    }
+    .result-header h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--success);
+    }
+    .result-header p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    .result-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .result-card-header {
+      background: var(--primary);
+      color: white;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .result-card-body {
+      padding: 14px 16px;
+    }
+    .result-row {
+      display: flex;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-label {
+      color: var(--text-secondary);
+      font-weight: 600;
+      min-width: 80px;
+      flex-shrink: 0;
+    }
+    .result-value { flex: 1; word-break: break-word; }
+    .result-value.highlight {
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .tag {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-radius: 12px;
+      padding: 3px 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+    .btn-copy, .btn-reset {
+      flex: 1;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1.5px solid;
+      transition: all 0.15s;
+    }
+    .btn-copy {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .btn-reset {
+      background: white;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .notice-box {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #5d4037;
+      line-height: 1.6;
+      margin-top: 16px;
+    }
+    .notice-box strong { color: #e65100; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(30,30,30,0.9);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Step indicator dots */
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 16px 0 4px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: all 0.3s;
+    }
+    .dot.active {
+      background: var(--primary);
+      width: 22px;
+      border-radius: 4px;
+    }
+    .dot.done { background: #ef9a9a; }
+
+    @media (prefers-color-scheme: dark) {
+      /* keep light theme for medical clarity */
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="cross">🏥</div>
+  <h1>응급실 사전 문진표</h1>
+  <p>의료진이 빠르게 파악할 수 있도록 도와주세요</p>
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar" style="width: 20%"></div>
+  </div>
+  <div class="step-label" id="stepLabel">1 / 5 단계</div>
+</div>
+
+<div class="container">
+  <div class="dots">
+    <div class="dot active" id="dot0"></div>
+    <div class="dot" id="dot1"></div>
+    <div class="dot" id="dot2"></div>
+    <div class="dot" id="dot3"></div>
+    <div class="dot" id="dot4"></div>
+  </div>
+
+  <!-- Step 1: 작성자 정보 -->
+  <div class="step active" id="step0">
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">👤</span>
+        작성자 정보
+      </div>
+
+      <div class="field">
+        <label>작성자 성함 <span class="required">*</span></label>
+        <input type="text" id="writerName" placeholder="홍길동" inputmode="text" />
+      </div>
+
+      <div class="field">
+        <label>환자와의 관계 <span class="required">*</span></label>
+        <div class="radio-group" id="relationGroup">
+          <label class="choice-btn"><input type="radio" name="relation" value="본인(환자)"> 본인(환자)</label>
+          <label class="choice-btn"><input type="radio" name="relation" value="배우자"> 배우자</label>
+          <label class="choice-btn"><input type="radio" name="relation" value="부모"> 부모</label>
+          <label class="choice-btn"><input type="radio" name="relation" value="자녀"> 자녀</label>
+          <label class="choice-btn"><input type="radio" name="relation" value="형제/자매"> 형제/자매</label>
+          <label class="choice-btn"><input type="radio" name="relation" value="기타보호자"> 기타 보호자</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>연락처 <span class="required">*</span></label>
+        <input type="tel" id="phone" placeholder="010-0000-0000" inputmode="tel" />
+      </div>
+
+      <div class="field">
+        <label>환자 성함 <span class="optional">(선택)</span></label>
+        <input type="text" id="patientName" placeholder="본인 작성 시 생략 가능" />
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-next" onclick="nextStep(0)">다음 &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 2: 방문 이유 -->
+  <div class="step" id="step1">
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">🚨</span>
+        방문 이유 &amp; 증상
+      </div>
+
+      <div class="field">
+        <label>주요 증상 / 방문 이유 <span class="required">*</span></label>
+        <div class="check-group" id="symptomGroup">
+          <label class="choice-btn"><input type="checkbox" value="가슴통증"> 가슴통증</label>
+          <label class="choice-btn"><input type="checkbox" value="호흡곤란"> 호흡곤란</label>
+          <label class="choice-btn"><input type="checkbox" value="복통"> 복통</label>
+          <label class="choice-btn"><input type="checkbox" value="두통"> 두통</label>
+          <label class="choice-btn"><input type="checkbox" value="발열"> 발열</label>
+          <label class="choice-btn"><input type="checkbox" value="구역/구토"> 구역/구토</label>
+          <label class="choice-btn"><input type="checkbox" value="어지러움"> 어지러움</label>
+          <label class="choice-btn"><input type="checkbox" value="외상/골절"> 외상/골절</label>
+          <label class="choice-btn"><input type="checkbox" value="의식저하"> 의식저하</label>
+          <label class="choice-btn"><input type="checkbox" value="경련"> 경련</label>
+          <label class="choice-btn"><input type="checkbox" value="기타"> 기타</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>통증 강도 <span class="optional">(해당 시)</span></label>
+        <div class="pain-scale" id="painScale">
+          <button class="pain-btn" onclick="setPain(this,0)">0</button>
+          <button class="pain-btn" onclick="setPain(this,1)">1</button>
+          <button class="pain-btn" onclick="setPain(this,2)">2</button>
+          <button class="pain-btn" onclick="setPain(this,3)">3</button>
+          <button class="pain-btn" onclick="setPain(this,4)">4</button>
+          <button class="pain-btn" onclick="setPain(this,5)">5</button>
+          <button class="pain-btn" onclick="setPain(this,6)">6</button>
+          <button class="pain-btn" onclick="setPain(this,7)">7</button>
+          <button class="pain-btn" onclick="setPain(this,8)">8</button>
+          <button class="pain-btn" onclick="setPain(this,9)">9</button>
+          <button class="pain-btn" onclick="setPain(this,10)">10</button>
+        </div>
+        <div class="pain-labels">
+          <span>0: 통증없음</span>
+          <span>10: 극심한 통증</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>증상 시작 시점 <span class="required">*</span></label>
+        <select id="onsetTime">
+          <option value="">선택하세요</option>
+          <option value="30분 이내">30분 이내</option>
+          <option value="1시간 이내">1시간 이내</option>
+          <option value="수 시간 전">수 시간 전 (2~12시간)</option>
+          <option value="하루 전후">하루 전후</option>
+          <option value="2~3일 전">2~3일 전</option>
+          <option value="1주일 이상">1주일 이상</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>어떤 일이 있었는지 자세히 알려주세요 <span class="required">*</span></label>
+        <textarea id="detail" placeholder="예) 오늘 오전부터 갑자기 왼쪽 가슴이 조이는 느낌이 들었고, 계단을 오르다 숨이 차서 앉아야 했습니다. 이전에 이런 증상은 없었습니다."></textarea>
+        <div class="hint">언제, 무엇을 하다가, 어떻게 시작되었는지 구체적으로 적어주세요</div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="prevStep(1)">&larr; 이전</button>
+      <button class="btn-next" onclick="nextStep(1)">다음 &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 3: 과거력 -->
+  <div class="step" id="step2">
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">📋</span>
+        이전 병력
+      </div>
+
+      <div class="field">
+        <label>진단받은 질환 <span class="optional">(해당 항목 모두 선택)</span></label>
+        <div class="check-group" id="diseaseGroup">
+          <label class="choice-btn"><input type="checkbox" value="고혈압"> 고혈압</label>
+          <label class="choice-btn"><input type="checkbox" value="당뇨"> 당뇨</label>
+          <label class="choice-btn"><input type="checkbox" value="심장질환"> 심장질환</label>
+          <label class="choice-btn"><input type="checkbox" value="뇌졸중/뇌경색"> 뇌졸중/뇌경색</label>
+          <label class="choice-btn"><input type="checkbox" value="천식/COPD"> 천식/COPD</label>
+          <label class="choice-btn"><input type="checkbox" value="신장질환"> 신장질환</label>
+          <label class="choice-btn"><input type="checkbox" value="간질환"> 간질환</label>
+          <label class="choice-btn"><input type="checkbox" value="암"> 암</label>
+          <label class="choice-btn"><input type="checkbox" value="갑상선질환"> 갑상선질환</label>
+          <label class="choice-btn"><input type="checkbox" value="정신건강질환"> 정신건강질환</label>
+          <label class="choice-btn"><input type="checkbox" value="없음"> 없음</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>기타 병력 <span class="optional">(선택)</span></label>
+        <input type="text" id="otherDisease" placeholder="위에 없는 질환 직접 입력" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">🔪</span>
+        수술 / 입원력
+      </div>
+
+      <div class="field">
+        <label>수술 또는 입원 이력 <span class="optional">(선택)</span></label>
+        <ul class="add-list" id="opList"></ul>
+        <div class="add-row">
+          <input type="text" id="opInput" placeholder="예) 2020년 맹장 수술" />
+          <button class="add-btn" onclick="addItem('opInput','opList','opItems')">+</button>
+        </div>
+        <div class="hint">연도와 수술/입원 내용을 함께 적어주세요</div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="prevStep(2)">&larr; 이전</button>
+      <button class="btn-next" onclick="nextStep(2)">다음 &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 4: 약물 / 알레르기 -->
+  <div class="step" id="step3">
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">💊</span>
+        복용 중인 약물
+      </div>
+
+      <div class="field">
+        <label>현재 복용 중인 약 <span class="optional">(선택)</span></label>
+        <ul class="add-list" id="medList"></ul>
+        <div class="add-row">
+          <input type="text" id="medInput" placeholder="예) 아스피린 100mg, 혈압약" />
+          <button class="add-btn" onclick="addItem('medInput','medList','medItems')">+</button>
+        </div>
+        <div class="hint">약 이름, 용량을 아시면 함께 적어주세요</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">⚠️</span>
+        알레르기
+      </div>
+
+      <div class="field">
+        <label>알레르기 여부</label>
+        <div class="radio-group" id="allergyGroup">
+          <label class="choice-btn"><input type="radio" name="allergy" value="없음"> 없음</label>
+          <label class="choice-btn"><input type="radio" name="allergy" value="있음"> 있음</label>
+          <label class="choice-btn"><input type="radio" name="allergy" value="모름"> 모름</label>
+        </div>
+      </div>
+
+      <div class="field" id="allergyDetail" style="display:none;">
+        <label>알레르기 원인 <span class="optional">(알레르기 있는 경우)</span></label>
+        <ul class="add-list" id="allergyList"></ul>
+        <div class="add-row">
+          <input type="text" id="allergyInput" placeholder="예) 페니실린, 조영제, 새우" />
+          <button class="add-btn" onclick="addItem('allergyInput','allergyList','allergyItems')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="prevStep(3)">&larr; 이전</button>
+      <button class="btn-next" onclick="nextStep(3)">다음 &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 5: 궁금한 점 -->
+  <div class="step" id="step4">
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">💬</span>
+        의료진에게 궁금한 점
+      </div>
+
+      <div class="field">
+        <label>의료진에게 꼭 물어보고 싶은 것이 있나요? <span class="optional">(선택)</span></label>
+        <textarea id="questions" placeholder="예) 이 증상이 심각한 건지, 검사가 필요한지 알고 싶습니다. 지금 먹는 약을 계속 먹어도 되는지도 궁금합니다." style="min-height: 130px;"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span class="icon">📝</span>
+        추가 전달 사항
+      </div>
+      <div class="field">
+        <label>기타 알려주실 내용 <span class="optional">(선택)</span></label>
+        <textarea id="extra" placeholder="임신 여부, 마지막 식사 시간, 최근 해외 여행 등 의료진에게 알려야 할 사항을 자유롭게 적어주세요."></textarea>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="prevStep(4)">&larr; 이전</button>
+      <button class="btn-next" onclick="submitForm()" style="background:#2e7d32; box-shadow: 0 4px 12px rgba(46,125,50,0.35);">제출하기 ✓</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="step" id="stepResult">
+    <div class="result-header">
+      <div class="result-check">✅</div>
+      <h2>문진표 작성 완료</h2>
+      <p>아래 내용을 의료진에게 보여주세요.<br>화면을 캡처하거나 내용을 복사할 수 있습니다.</p>
+    </div>
+
+    <div id="resultContent"></div>
+
+    <div class="action-buttons">
+      <button class="btn-copy" onclick="copyResult()">📋 내용 복사</button>
+      <button class="btn-reset" onclick="resetForm()">↺ 새로 작성</button>
+    </div>
+
+    <div class="notice-box">
+      <strong>⚠️ 안내</strong><br>
+      이 문진표는 의료진 참고용입니다. 증상이 급격히 악화되면 즉시 간호사 또는 의료진에게 알려주세요.
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentStep = 0;
+  const totalSteps = 5;
+  let painScore = null;
+  const opItems = [];
+  const medItems = [];
+  const allergyItems = [];
+
+  // Radio/checkbox visual update
+  document.querySelectorAll('.choice-btn input').forEach(input => {
+    input.addEventListener('change', () => {
+      if (input.type === 'radio') {
+        document.querySelectorAll(`input[name="${input.name}"]`).forEach(r => {
+          r.closest('.choice-btn').classList.toggle('selected', r.checked);
+        });
+      } else {
+        input.closest('.choice-btn').classList.toggle('selected', input.checked);
+      }
+
+      // Allergy toggle
+      if (input.name === 'allergy') {
+        document.getElementById('allergyDetail').style.display =
+          input.value === '있음' ? 'block' : 'none';
+      }
+    });
+  });
+
+  function setPain(btn, val) {
+    document.querySelectorAll('.pain-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    painScore = val;
+  }
+
+  function addItem(inputId, listId, arr) {
+    const input = document.getElementById(inputId);
+    const val = input.value.trim();
+    if (!val) return;
+    const items = { opInput: opItems, medInput: medItems, allergyInput: allergyItems };
+    const target = items[inputId];
+    target.push(val);
+    renderList(listId, target, inputId);
+    input.value = '';
+    input.focus();
+  }
+
+  function renderList(listId, items, inputId) {
+    const list = document.getElementById(listId);
+    list.innerHTML = items.map((item, i) =>
+      `<li><span>${item}</span><button class="del-btn" onclick="delItem('${listId}','${inputId}',${i})">×</button></li>`
+    ).join('');
+  }
+
+  function delItem(listId, inputId, idx) {
+    const items = { opList: opItems, medList: medItems, allergyList: allergyItems };
+    const inputMap = { opList: 'opInput', medList: 'medInput', allergyList: 'allergyInput' };
+    const target = items[listId];
+    target.splice(idx, 1);
+    renderList(listId, target, inputMap[listId]);
+  }
+
+  // Enter key for add inputs
+  ['opInput','medInput','allergyInput'].forEach(id => {
+    const input = document.getElementById(id);
+    if (!input) return;
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const map = { opInput: ['opInput','opList','opItems'], medInput: ['medInput','medList','medItems'], allergyInput: ['allergyInput','allergyList','allergyItems'] };
+        addItem(...map[id]);
+      }
+    });
+  });
+
+  function validate(step) {
+    if (step === 0) {
+      if (!document.getElementById('writerName').value.trim()) return '작성자 성함을 입력해주세요.';
+      if (!document.querySelector('input[name="relation"]:checked')) return '환자와의 관계를 선택해주세요.';
+      if (!document.getElementById('phone').value.trim()) return '연락처를 입력해주세요.';
+    }
+    if (step === 1) {
+      const checked = document.querySelectorAll('#symptomGroup input:checked');
+      if (!checked.length) return '주요 증상을 하나 이상 선택해주세요.';
+      if (!document.getElementById('onsetTime').value) return '증상 시작 시점을 선택해주세요.';
+      if (!document.getElementById('detail').value.trim()) return '어떤 일이 있었는지 설명해주세요.';
+    }
+    return null;
+  }
+
+  function nextStep(from) {
+    const err = validate(from);
+    if (err) { showToast(err); return; }
+    goToStep(from + 1);
+  }
+
+  function prevStep(from) {
+    goToStep(from - 1);
+  }
+
+  function goToStep(n) {
+    document.getElementById('step' + currentStep).classList.remove('active');
+    currentStep = n;
+
+    const isResult = (n === totalSteps);
+    const stepEl = isResult
+      ? document.getElementById('stepResult')
+      : document.getElementById('step' + n);
+    stepEl.classList.add('active');
+
+    // Update progress
+    const pct = isResult ? 100 : Math.round(((n + 1) / totalSteps) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('stepLabel').textContent = isResult
+      ? '완료'
+      : `${n + 1} / ${totalSteps} 단계`;
+
+    // Update dots
+    for (let i = 0; i < totalSteps; i++) {
+      const dot = document.getElementById('dot' + i);
+      dot.className = 'dot';
+      if (i < n || isResult) dot.classList.add('done');
+      if (i === n && !isResult) dot.classList.add('active');
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function submitForm() {
+    goToStep(totalSteps);
+    renderResult();
+  }
+
+  function renderResult() {
+    const relation = document.querySelector('input[name="relation"]:checked')?.value || '-';
+    const writerName = document.getElementById('writerName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const patientName = document.getElementById('patientName').value.trim();
+
+    const symptoms = [...document.querySelectorAll('#symptomGroup input:checked')].map(i => i.value);
+    const onset = document.getElementById('onsetTime').value;
+    const detail = document.getElementById('detail').value.trim();
+
+    const diseases = [...document.querySelectorAll('#diseaseGroup input:checked')].map(i => i.value);
+    const otherDisease = document.getElementById('otherDisease').value.trim();
+    const allergy = document.querySelector('input[name="allergy"]:checked')?.value || '미선택';
+
+    const questions = document.getElementById('questions').value.trim();
+    const extra = document.getElementById('extra').value.trim();
+
+    const now = new Date().toLocaleString('ko-KR', { hour12: false });
+
+    let html = '';
+
+    html += section('👤 작성자 정보', [
+      ['작성자', `${writerName} (${relation})`],
+      ['연락처', phone],
+      patientName ? ['환자 성함', patientName] : null,
+      ['작성 일시', now],
+    ]);
+
+    html += section('🚨 방문 이유 &amp; 증상', [
+      ['주요 증상', symptoms.length ? tags(symptoms) : '-'],
+      ['통증 강도', painScore !== null ? `${painScore} / 10` : '미입력'],
+      ['시작 시점', onset || '-'],
+      ['상세 경과', `<div style="white-space:pre-wrap;line-height:1.6">${escHtml(detail)}</div>`],
+    ]);
+
+    const allDiseases = [...diseases];
+    if (otherDisease) allDiseases.push(otherDisease);
+    html += section('📋 과거 병력', [
+      ['진단 질환', allDiseases.length ? tags(allDiseases) : '없음'],
+      ['수술/입원', opItems.length ? tags(opItems) : '없음'],
+    ]);
+
+    html += section('💊 약물 &amp; 알레르기', [
+      ['복용 약물', medItems.length ? tags(medItems) : '없음'],
+      ['알레르기', allergy + (allergyItems.length ? ': ' + allergyItems.join(', ') : '')],
+    ]);
+
+    if (questions || extra) {
+      html += section('💬 의료진에게', [
+        questions ? ['질문 사항', `<div style="white-space:pre-wrap">${escHtml(questions)}</div>`] : null,
+        extra ? ['추가 전달', `<div style="white-space:pre-wrap">${escHtml(extra)}</div>`] : null,
+      ]);
+    }
+
+    document.getElementById('resultContent').innerHTML = html;
+  }
+
+  function section(title, rows) {
+    const rowsHtml = rows.filter(Boolean).map(([label, value]) =>
+      `<div class="result-row"><span class="result-label">${label}</span><span class="result-value">${value}</span></div>`
+    ).join('');
+    return `
+      <div class="result-card">
+        <div class="result-card-header">${title}</div>
+        <div class="result-card-body">${rowsHtml}</div>
+      </div>`;
+  }
+
+  function tags(arr) {
+    return `<div class="tag-list">${arr.map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function copyResult() {
+    const relation = document.querySelector('input[name="relation"]:checked')?.value || '-';
+    const writerName = document.getElementById('writerName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const patientName = document.getElementById('patientName').value.trim();
+    const symptoms = [...document.querySelectorAll('#symptomGroup input:checked')].map(i => i.value).join(', ');
+    const onset = document.getElementById('onsetTime').value;
+    const detail = document.getElementById('detail').value.trim();
+    const diseases = [...document.querySelectorAll('#diseaseGroup input:checked')].map(i => i.value).join(', ');
+    const otherDisease = document.getElementById('otherDisease').value.trim();
+    const allergy = document.querySelector('input[name="allergy"]:checked')?.value || '미선택';
+    const questions = document.getElementById('questions').value.trim();
+    const extra = document.getElementById('extra').value.trim();
+    const now = new Date().toLocaleString('ko-KR', { hour12: false });
+
+    const text = [
+      `===== 응급실 사전 문진표 =====`,
+      `작성일시: ${now}`,
+      ``,
+      `[작성자 정보]`,
+      `작성자: ${writerName} / 관계: ${relation}`,
+      `연락처: ${phone}`,
+      patientName ? `환자 성함: ${patientName}` : '',
+      ``,
+      `[방문 이유 & 증상]`,
+      `주요증상: ${symptoms || '-'}`,
+      `통증강도: ${painScore !== null ? painScore + '/10' : '미입력'}`,
+      `시작시점: ${onset || '-'}`,
+      `경과 상세:`,
+      detail,
+      ``,
+      `[과거 병력]`,
+      `진단질환: ${[diseases, otherDisease].filter(Boolean).join(', ') || '없음'}`,
+      `수술/입원: ${opItems.join(', ') || '없음'}`,
+      ``,
+      `[약물 & 알레르기]`,
+      `복용약물: ${medItems.join(', ') || '없음'}`,
+      `알레르기: ${allergy}${allergyItems.length ? ' - ' + allergyItems.join(', ') : ''}`,
+      ``,
+      questions ? `[의료진 질문]\n${questions}` : '',
+      extra ? `[추가 전달]\n${extra}` : '',
+    ].filter(line => line !== undefined && line !== null).join('\n').replace(/\n{3,}/g, '\n\n');
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => showToast('클립보드에 복사되었습니다'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('클립보드에 복사되었습니다');
+    }
+  }
+
+  function resetForm() {
+    if (!confirm('새로 작성하시겠습니까? 입력한 내용이 모두 지워집니다.')) return;
+    location.reload();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
