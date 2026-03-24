@@ -517,12 +517,12 @@
       </div>
 
       <div class="field">
-        <label>작성자 성함 <span class="required">*</span></label>
+        <label>작성자 성함 <span class="optional">(선택)</span></label>
         <input type="text" id="writerName" placeholder="홍길동" inputmode="text" />
       </div>
 
       <div class="field">
-        <label>환자와의 관계 <span class="required">*</span></label>
+        <label>환자와의 관계 <span class="optional">(선택)</span></label>
         <div class="radio-group" id="relationGroup">
           <label class="choice-btn"><input type="radio" name="relation" value="본인(환자)"> 본인(환자)</label>
           <label class="choice-btn"><input type="radio" name="relation" value="배우자"> 배우자</label>
@@ -534,13 +534,14 @@
       </div>
 
       <div class="field">
-        <label>연락처 <span class="required">*</span></label>
+        <label>연락처 <span class="optional">(선택)</span></label>
         <input type="tel" id="phone" placeholder="010-0000-0000" inputmode="tel" />
       </div>
 
-      <div class="field">
-        <label>환자 성함 <span class="optional">(선택)</span></label>
-        <input type="text" id="patientName" placeholder="본인 작성 시 생략 가능" />
+      <div class="field" id="patientNameField">
+        <label>환자 성함 <span class="required">*</span></label>
+        <input type="text" id="patientName" placeholder="홍길동" />
+        <div class="hint" id="patientNameHint">보호자가 작성하는 경우 환자 성함을 입력해주세요</div>
       </div>
     </div>
 
@@ -572,6 +573,11 @@
           <label class="choice-btn"><input type="checkbox" value="경련"> 경련</label>
           <label class="choice-btn"><input type="checkbox" value="기타"> 기타</label>
         </div>
+      </div>
+
+      <div class="field" id="symptomEtcField" style="display:none;">
+        <label>기타 증상 직접 입력</label>
+        <input type="text" id="symptomEtc" placeholder="예) 손발 저림, 눈 충혈, 배뇨 장애 등" inputmode="text" />
       </div>
 
       <div class="field">
@@ -804,6 +810,28 @@
         document.getElementById('allergyDetail').style.display =
           input.value === '있음' ? 'block' : 'none';
       }
+
+      // 관계 선택 → 본인이면 환자성함 숨김
+      if (input.name === 'relation') {
+        const isSelf = input.value === '본인(환자)' && input.checked;
+        const field = document.getElementById('patientNameField');
+        const hint = document.getElementById('patientNameHint');
+        const pInput = document.getElementById('patientName');
+        if (isSelf) {
+          field.style.display = 'none';
+          pInput.value = '';
+        } else {
+          field.style.display = 'block';
+          hint.textContent = '보호자가 작성하는 경우 환자 성함을 입력해주세요';
+        }
+      }
+
+      // 기타 증상 텍스트박스 토글
+      if (input.value === '기타' && input.type === 'checkbox') {
+        document.getElementById('symptomEtcField').style.display =
+          input.checked ? 'block' : 'none';
+        if (!input.checked) document.getElementById('symptomEtc').value = '';
+      }
     });
   });
 
@@ -855,13 +883,15 @@
 
   function validate(step) {
     if (step === 0) {
-      if (!document.getElementById('writerName').value.trim()) return '작성자 성함을 입력해주세요.';
-      if (!document.querySelector('input[name="relation"]:checked')) return '환자와의 관계를 선택해주세요.';
-      if (!document.getElementById('phone').value.trim()) return '연락처를 입력해주세요.';
+      const isSelf = document.querySelector('input[name="relation"][value="본인(환자)"]:checked');
+      const patientName = document.getElementById('patientName').value.trim();
+      if (!isSelf && !patientName) return '환자 성함을 입력해주세요.';
     }
     if (step === 1) {
       const checked = document.querySelectorAll('#symptomGroup input:checked');
       if (!checked.length) return '주요 증상을 하나 이상 선택해주세요.';
+      const etcChecked = document.querySelector('#symptomGroup input[value="기타"]:checked');
+      if (etcChecked && !document.getElementById('symptomEtc').value.trim()) return '기타 증상 내용을 입력해주세요.';
       if (!document.getElementById('onsetTime').value) return '증상 시작 시점을 선택해주세요.';
       if (!document.getElementById('detail').value.trim()) return '어떤 일이 있었는지 설명해주세요.';
     }
@@ -917,7 +947,9 @@
     const phone = document.getElementById('phone').value.trim();
     const patientName = document.getElementById('patientName').value.trim();
 
-    const symptoms = [...document.querySelectorAll('#symptomGroup input:checked')].map(i => i.value);
+    const rawSymptoms = [...document.querySelectorAll('#symptomGroup input:checked')].map(i => i.value);
+    const etcText = document.getElementById('symptomEtc').value.trim();
+    const symptoms = rawSymptoms.map(s => (s === '기타' && etcText) ? `기타(${etcText})` : s);
     const onset = document.getElementById('onsetTime').value;
     const detail = document.getElementById('detail').value.trim();
 
@@ -930,12 +962,15 @@
 
     const now = new Date().toLocaleString('ko-KR', { hour12: false });
 
+    const isSelf = document.querySelector('input[name="relation"][value="본인(환자)"]:checked');
+    const displayName = isSelf ? (writerName || '본인') : patientName;
+
     let html = '';
 
     html += section('👤 작성자 정보', [
-      ['작성자', `${writerName} (${relation})`],
-      ['연락처', phone],
-      patientName ? ['환자 성함', patientName] : null,
+      writerName ? ['작성자', relation ? `${writerName} (${relation})` : writerName] : (relation ? ['관계', relation] : null),
+      phone ? ['연락처', phone] : null,
+      displayName ? ['환자 성함', displayName] : null,
       ['작성 일시', now],
     ]);
 
@@ -992,7 +1027,9 @@
     const writerName = document.getElementById('writerName').value.trim();
     const phone = document.getElementById('phone').value.trim();
     const patientName = document.getElementById('patientName').value.trim();
-    const symptoms = [...document.querySelectorAll('#symptomGroup input:checked')].map(i => i.value).join(', ');
+    const rawSymptomsC = [...document.querySelectorAll('#symptomGroup input:checked')].map(i => i.value);
+    const etcTextC = document.getElementById('symptomEtc').value.trim();
+    const symptoms = rawSymptomsC.map(s => (s === '기타' && etcTextC) ? `기타(${etcTextC})` : s).join(', ');
     const onset = document.getElementById('onsetTime').value;
     const detail = document.getElementById('detail').value.trim();
     const diseases = [...document.querySelectorAll('#diseaseGroup input:checked')].map(i => i.value).join(', ');
@@ -1002,14 +1039,18 @@
     const extra = document.getElementById('extra').value.trim();
     const now = new Date().toLocaleString('ko-KR', { hour12: false });
 
+    const isSelfC = document.querySelector('input[name="relation"][value="본인(환자)"]:checked');
+    const displayNameC = isSelfC ? (writerName || '본인') : patientName;
+    const relationC = document.querySelector('input[name="relation"]:checked')?.value || '';
+
     const text = [
       `===== 응급실 사전 문진표 =====`,
       `작성일시: ${now}`,
       ``,
       `[작성자 정보]`,
-      `작성자: ${writerName} / 관계: ${relation}`,
-      `연락처: ${phone}`,
-      patientName ? `환자 성함: ${patientName}` : '',
+      (writerName || relationC) ? `작성자: ${[writerName, relationC].filter(Boolean).join(' / ')}` : '',
+      phone ? `연락처: ${phone}` : '',
+      displayNameC ? `환자 성함: ${displayNameC}` : '',
       ``,
       `[방문 이유 & 증상]`,
       `주요증상: ${symptoms || '-'}`,
